@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Smart AI Diet Assistant - Track calories, plan meals, and reach your weight goals with personalized Indian vegetarian diet plans">
+  <title>NutriAI - Smart Diet Assistant</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <div class="logo-icon">🥗</div>
+        <span class="logo-text">NutriAI</span>
+      </div>
+      
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-tab="dashboard">
+          <span>📊</span> Dashboard
+        </button>
+        <button class="nav-tab" data-tab="log">
+          <span>🍽️</span> Log Meals
+        </button>
+        <button class="nav-tab" data-tab="plan">
+          <span>📅</span> Meal Plan
+        </button>
+        <button class="nav-tab" data-tab="grocery">
+          <span>🛒</span> Grocery
+        </button>
+        <button class="nav-tab" data-tab="profile">
+          <span>⚙️</span> Profile
+        </button>
+      </nav>
+    </header>
+
+    <!-- Dashboard Tab -->
+    <div id="dashboard" class="tab-panel active">
+      <!-- Daily Tip -->
+      <div id="dailyTip" class="alert alert-success" style="display: none;">
+        <span class="alert-icon">💡</span>
+        <span class="alert-message"></span>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card calories">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-value" id="caloriesConsumed">0</div>
+          <div class="stat-label">Calories / <span id="calorieTarget">1600</span></div>
+        </div>
+        <div class="stat-card protein">
+          <div class="stat-icon">💪</div>
+          <div class="stat-value" id="proteinConsumed">0g</div>
+          <div class="stat-label">Protein Today</div>
+        </div>
+        <div class="stat-card weight">
+          <div class="stat-icon">⚖️</div>
+          <div class="stat-value" id="currentWeight">94</div>
+          <div class="stat-label">Current kg</div>
+        </div>
+        <div class="stat-card goal">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-value" id="remainingKg">14</div>
+          <div class="stat-label">kg to goal</div>
+        </div>
+      </div>
+
+      <!-- Main Dashboard Grid -->
+      <div class="dashboard-grid">
+        <!-- Calorie Progress -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">🔥</span> Today's Calories</h3>
+          </div>
+          <div class="progress-ring">
+            <svg width="160" height="160" viewBox="0 0 160 160">
+              <defs>
+                <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#10b981"/>
+                  <stop offset="100%" stop-color="#059669"/>
+                </linearGradient>
+              </defs>
+              <circle class="progress-ring-bg" cx="80" cy="80" r="65"/>
+              <circle class="progress-ring-fill" id="calorieRing" cx="80" cy="80" r="65"/>
+            </svg>
+            <div class="progress-ring-text">
+              <div class="progress-ring-value" id="caloriePercent">0%</div>
+              <div class="progress-ring-label">of daily goal</div>
+            </div>
+          </div>
+          <div class="macro-bars">
+            <div class="macro-bar">
+              <span class="macro-label">Protein</span>
+              <div class="macro-track">
+                <div class="macro-fill protein" id="proteinBar" style="width: 0%"></div>
+              </div>
+              <span class="macro-value" id="proteinValue">0 / 120g</span>
+            </div>
+            <div class="macro-bar">
+              <span class="macro-label">Carbs</span>
+              <div class="macro-track">
+                <div class="macro-fill carbs" id="carbsBar" style="width: 0%"></div>
+              </div>
+              <span class="macro-value" id="carbsValue">0 / 180g</span>
+            </div>
+            <div class="macro-bar">
+              <span class="macro-label">Fat</span>
+              <div class="macro-track">
+                <div class="macro-fill fat" id="fatBar" style="width: 0%"></div>
+              </div>
+              <span class="macro-value" id="fatValue">0 / 45g</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weight Progress -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">📈</span> Weight Progress</h3>
+            <button class="btn btn-primary btn-icon" onclick="openWeightModal()">+</button>
+          </div>
+          <div id="progressStats" class="alert alert-info">
+            <span class="alert-icon">📊</span>
+            <span class="alert-message">Start logging your weight to see progress!</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="weightChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Meals Summary -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title"><span class="icon">🍽️</span> Today's Meals</h3>
+          <button class="btn btn-primary" onclick="switchTab('log')">+ Add Meal</button>
+        </div>
+        <div id="todaysMeals">
+          <div class="empty-state">
+            <div class="empty-state-icon">🥘</div>
+            <p class="empty-state-text">No meals logged yet today</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Log Meals Tab -->
+    <div id="log" class="tab-panel">
+      <div class="dashboard-grid">
+        <!-- Food Search -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">🔍</span> Add Food</h3>
+          </div>
+          
+          <div class="form-group">
+            <input type="text" class="form-input" id="foodSearch" placeholder="Search foods (e.g., oats, dal, paneer)...">
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-select" id="foodCategory">
+              <option value="all">All Categories</option>
+              <option value="breakfast">Breakfast</option>
+              <option value="lunch">Lunch</option>
+              <option value="dinner">Dinner</option>
+              <option value="snacks">Snacks</option>
+            </select>
+          </div>
+          
+          <div class="food-list" id="foodList">
+            <!-- Foods populated by JS -->
+          </div>
+        </div>
+
+        <!-- Logged Today -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">📝</span> Logged Today</h3>
+          </div>
+          
+          <div class="meal-section">
+            <div class="meal-header">
+              <h4 class="meal-title">☀️ Breakfast</h4>
+              <span id="breakfastTotal">0 cal</span>
+            </div>
+            <div id="breakfastMeals" class="logged-meals"></div>
+          </div>
+          
+          <div class="meal-section">
+            <div class="meal-header">
+              <h4 class="meal-title">🌤️ Lunch</h4>
+              <span id="lunchTotal">0 cal</span>
+            </div>
+            <div id="lunchMeals" class="logged-meals"></div>
+          </div>
+          
+          <div class="meal-section">
+            <div class="meal-header">
+              <h4 class="meal-title">🌙 Dinner</h4>
+              <span id="dinnerTotal">0 cal</span>
+            </div>
+            <div id="dinnerMeals" class="logged-meals"></div>
+          </div>
+          
+          <div class="meal-section">
+            <div class="meal-header">
+              <h4 class="meal-title">🍿 Snacks</h4>
+              <span id="snacksTotal">0 cal</span>
+            </div>
+            <div id="snacksMeals" class="logged-meals"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Meal Plan Tab -->
+    <div id="plan" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title"><span class="icon">📅</span> Weekly Meal Plan</h3>
+          <button class="btn btn-primary" onclick="generateWeeklyPlan()">✨ Generate AI Plan</button>
+        </div>
+        
+        <div id="mealPlanGrid" class="meal-plan-grid">
+          <div class="empty-state">
+            <div class="empty-state-icon">🗓️</div>
+            <p class="empty-state-text">Click "Generate AI Plan" to create a personalized weekly meal plan</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grocery Tab -->
+    <div id="grocery" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title"><span class="icon">🛒</span> Grocery List</h3>
+          <button class="btn btn-secondary" onclick="generateGroceryList()">🔄 Refresh from Plan</button>
+        </div>
+        
+        <div id="groceryList">
+          <div class="empty-state">
+            <div class="empty-state-icon">🛍️</div>
+            <p class="empty-state-text">Generate a meal plan first, then create your grocery list</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Tab -->
+    <div id="profile" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title"><span class="icon">⚙️</span> Your Profile</h3>
+        </div>
+        
+        <div class="profile-stats">
+          <div class="profile-stat">
+            <div class="profile-stat-value" id="profileStart">94 kg</div>
+            <div class="profile-stat-label">Starting Weight</div>
+          </div>
+          <div class="profile-stat">
+            <div class="profile-stat-value" id="profileCurrent">94 kg</div>
+            <div class="profile-stat-label">Current Weight</div>
+          </div>
+          <div class="profile-stat">
+            <div class="profile-stat-value" id="profileTarget">80 kg</div>
+            <div class="profile-stat-label">Target Weight</div>
+          </div>
+        </div>
+        
+        <form id="profileForm">
+          <div class="form-group">
+            <label class="form-label">Daily Calorie Target</label>
+            <input type="number" class="form-input" id="inputCalorieTarget" value="1600">
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">Protein Target (g)</label>
+            <input type="number" class="form-input" id="inputProteinTarget" value="120">
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">Target Weight (kg)</label>
+            <input type="number" class="form-input" id="inputTargetWeight" value="80">
+          </div>
+          
+          <button type="submit" class="btn btn-primary btn-lg">Save Profile</button>
+        </form>
+        
+        <div style="margin-top: var(--space-xl); padding-top: var(--space-xl); border-top: 1px solid var(--border-subtle);">
+          <h4 style="margin-bottom: var(--space-md);">Data Management</h4>
+          <div style="display: flex; gap: var(--space-md); flex-wrap: wrap;">
+            <button class="btn btn-secondary" onclick="exportData()">📤 Export Data</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">📥 Import Data</button>
+            <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importData(event)">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Weight Modal -->
+  <div id="weightModal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Log Weight</h3>
+        <button class="modal-close" onclick="closeWeightModal()">✕</button>
+      </div>
+      <form id="weightForm">
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" class="form-input" id="weightDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Weight (kg)</label>
+          <input type="number" step="0.1" class="form-input" id="weightValue" placeholder="Enter weight...">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">Save Weight</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Meal Modal -->
+  <div id="mealModal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="mealModalTitle">Add Meal</h3>
+        <button class="modal-close" onclick="closeMealModal()">✕</button>
+      </div>
+      <div id="selectedFoodInfo"></div>
+      <form id="mealForm">
+        <div class="form-group">
+          <label class="form-label">Meal Type</label>
+          <select class="form-select" id="mealType">
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="snacks">Snacks</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Servings</label>
+          <input type="number" step="0.5" min="0.5" class="form-input" id="servings" value="1">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">Add to Log</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
